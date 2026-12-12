@@ -122,6 +122,24 @@ describe("grep", () => {
     });
   });
 
+  it("strips carriage returns from CRLF lines", async () => {
+    await withDB(async (db) => {
+      await writeFile(db, "/a.txt", "first\r\nTODO fix me\r\nlast\r\n", {}, () => 0);
+      expect(await grep(db, "TODO", "/a.txt", { context: 1 })).toEqual([
+        {
+          path: "/a.txt",
+          line: 2,
+          text: "TODO fix me",
+          context: [
+            { line: 1, text: "first", isMatch: false },
+            { line: 2, text: "TODO fix me", isMatch: true },
+            { line: 3, text: "last", isMatch: false },
+          ],
+        },
+      ]);
+    });
+  });
+
   it("applies offset and limit across files in path and line order", async () => {
     await withDB(async (db) => {
       await writeFile(db, "/a.txt", "TODO a1\nTODO a2\n", {}, () => 0);
