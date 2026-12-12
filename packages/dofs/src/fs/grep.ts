@@ -216,6 +216,10 @@ function flushReady(pending: PendingMatch[], out: WorkspaceGrepMatch[]): void {
   }
 }
 
+function stripCarriageReturn(text: string): string {
+  return text.endsWith("\r") ? text.slice(0, -1) : text;
+}
+
 async function* readLines(
   open: (path: string) => Promise<ReadableStream<Uint8Array>>,
   path: string,
@@ -237,14 +241,14 @@ async function* readLines(
       tail += decoder.decode(value, { stream: true });
       let newline = tail.indexOf("\n");
       while (newline !== -1) {
-        yield { line, text: tail.slice(0, newline) };
+        yield { line, text: stripCarriageReturn(tail.slice(0, newline)) };
         line += 1;
         tail = tail.slice(newline + 1);
         newline = tail.indexOf("\n");
       }
     }
     tail += decoder.decode();
-    if (tail.length > 0) yield { line, text: tail };
+    if (tail.length > 0) yield { line, text: stripCarriageReturn(tail) };
   } finally {
     if (!completed) await reader.cancel();
     reader.releaseLock();
